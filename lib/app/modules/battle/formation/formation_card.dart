@@ -23,6 +23,10 @@ class FormationCard extends StatelessWidget {
   final String? Function(SvtSaveData? storedData)? svtInfoBuilder;
   final String? Function(SvtEquipSaveData? equip, SvtEquipTarget target)? ceInfoBuilder;
 
+  /// Optional replacement for the CE "Lv.x ★" label, by slot position (0-5). Takes priority over
+  /// [ceInfoBuilder]; return null to fall back to it, or to the default.
+  final String? Function(int position, SvtEquipTarget equipTarget)? ceLabelBuilder;
+
   const FormationCard({
     super.key,
     required this.formation,
@@ -35,6 +39,7 @@ class FormationCard extends StatelessWidget {
     this.fadeOutMysticCode = false,
     this.svtInfoBuilder,
     this.ceInfoBuilder,
+    this.ceLabelBuilder,
   });
 
   @override
@@ -43,13 +48,14 @@ class FormationCard extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final svt in formation.svts.take(maxSvtCount ?? 6)) _buildServantIcons(context, svt),
+        for (final (index, svt) in formation.svts.take(maxSvtCount ?? 6).indexed)
+          _buildServantIcons(context, svt, index),
         if (showMysticCode) _buildMysticCode(context),
       ],
     );
   }
 
-  Widget _buildServantIcons(BuildContext context, SvtSaveData? storedData) {
+  Widget _buildServantIcons(BuildContext context, SvtSaveData? storedData, int position) {
     String svtInfo = '';
     final svtCollection = storedData?.supportType.isSupport == true ? null : userSvtCollections?[storedData?.svtId];
     if (svtInfoBuilder != null) {
@@ -153,10 +159,10 @@ class FormationCard extends StatelessWidget {
     Widget child = Column(
       children: [
         svtIcon,
-        _buildCeIcon(context, storedData, SvtEquipTarget.normal),
+        _buildCeIcon(context, storedData, SvtEquipTarget.normal, position),
         if (storedData != null && storedData.grandSvt) ...[
-          if ((storedData.equip2?.id ?? 0) != 0) _buildCeIcon(context, storedData, SvtEquipTarget.bond),
-          if ((storedData.equip3?.id ?? 0) != 0) _buildCeIcon(context, storedData, SvtEquipTarget.reward),
+          if ((storedData.equip2?.id ?? 0) != 0) _buildCeIcon(context, storedData, SvtEquipTarget.bond, position),
+          if ((storedData.equip3?.id ?? 0) != 0) _buildCeIcon(context, storedData, SvtEquipTarget.reward, position),
         ],
         if (showBond && bondData != null)
           LevelProgressBar(
@@ -176,7 +182,7 @@ class FormationCard extends StatelessWidget {
     return Flexible(flex: 10, child: child);
   }
 
-  Widget _buildCeIcon(BuildContext context, SvtSaveData? storedData, SvtEquipTarget equipTarget) {
+  Widget _buildCeIcon(BuildContext context, SvtSaveData? storedData, SvtEquipTarget equipTarget, int position) {
     SvtEquipSaveData? equip = switch (equipTarget) {
       SvtEquipTarget.normal => storedData?.equip1,
       SvtEquipTarget.bond => storedData?.equip2,
@@ -186,9 +192,13 @@ class FormationCard extends StatelessWidget {
     final basicCe = db.gameData.entities[equip?.id];
 
     String ceInfo = "";
-    if (ceInfoBuilder != null) {
+    final hasEquip = equip != null && (equip.id ?? 0) != 0;
+    final customLabel = hasEquip ? ceLabelBuilder?.call(position, equipTarget) : null;
+    if (customLabel != null) {
+      ceInfo = ' $customLabel'.padRight(11);
+    } else if (ceInfoBuilder != null) {
       ceInfo = ceInfoBuilder!(equip, equipTarget) ?? '';
-    } else if (equip != null && (equip.id ?? 0) != 0) {
+    } else if (hasEquip) {
       ceInfo = ' Lv.${equip.lv}';
       if (equip.limitBreak) {
         ceInfo += ' $kStarChar2';
