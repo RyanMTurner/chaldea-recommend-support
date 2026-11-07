@@ -2164,6 +2164,7 @@ class FormationBondSolver {
       }
       if (!option.extraAllowedSvts.contains(svt.id)) {
         if (option.excludedSvts.contains(svt.id)) continue;
+        if (!option.matchesSvtRarity(svt.rarity)) continue;
         if (option.favoriteSvtOnly || option.maxBond > 0 || option.bondNotFullOnly) {
           final status = svt.statusFor(_user);
           if (option.favoriteSvtOnly && !status.favorite) continue;

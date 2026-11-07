@@ -1584,6 +1584,9 @@ class FormationBondOption {
   Set<int> extraAllowedSvts;
   Set<int> excludedCes;
 
+  /// Rarities a servant may have to be added to the team by the solver. Empty = any rarity.
+  Set<int> svtRarities;
+
   /// Usable formation positions, including support.
   int maxServants;
   bool searchFixedAscensions;
@@ -1608,6 +1611,7 @@ class FormationBondOption {
     Set<int>? excludedSvts,
     Set<int>? extraAllowedSvts,
     Set<int>? excludedCes,
+    Set<int>? svtRarities,
     this.maxServants = 6,
     this.searchFixedAscensions = true,
     this.maxGrandServants,
@@ -1617,7 +1621,8 @@ class FormationBondOption {
        svtBonus = svtBonus ?? List.generate(6, (_) => FormationBondSvtBonus()),
        excludedSvts = excludedSvts ?? {},
        extraAllowedSvts = extraAllowedSvts ?? {},
-       excludedCes = excludedCes ?? {};
+       excludedCes = excludedCes ?? {},
+       svtRarities = svtRarities ?? {};
 
   factory FormationBondOption.fromJson(Map<String, dynamic> json) {
     final option = _$FormationBondOptionFromJson(json);
@@ -1632,6 +1637,9 @@ class FormationBondOption {
   }
 
   Map<String, dynamic> toJson() => _$FormationBondOptionToJson(this);
+
+  /// Whether a servant of [rarity] passes the rarity filter (no rarity selected = all pass).
+  bool matchesSvtRarity(int rarity) => svtRarities.isEmpty || svtRarities.contains(rarity);
 
   FormationBondOption copy() {
     final option = FormationBondOption(
@@ -1653,6 +1661,7 @@ class FormationBondOption {
       excludedSvts: Set.of(excludedSvts),
       extraAllowedSvts: Set.of(extraAllowedSvts),
       excludedCes: Set.of(excludedCes),
+      svtRarities: Set.of(svtRarities),
       maxServants: maxServants,
       searchFixedAscensions: searchFixedAscensions,
       maxGrandServants: maxGrandServants,
