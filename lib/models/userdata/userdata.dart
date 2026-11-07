@@ -350,6 +350,7 @@ class SvtStatus {
   int bond;
 
   /// Cumulative points. Older saves are filled in once the servant's curve is loaded.
+  @JsonKey(readValue: SvtStatus._readBondValue)
   int bondValue;
   List<int?> equipCmdCodes;
   // 0~25 -> 0~500
@@ -371,6 +372,9 @@ class SvtStatus {
            : List.generate(5, (index) => cmdCardStrengthen.getOrNull(index) ?? 0);
 
   factory SvtStatus.fromJson(Map<String, dynamic> json) => _$SvtStatusFromJson(json);
+
+  /// This fork used to save exact points as "bondPoints", before upstream added "bondValue".
+  static Object? _readBondValue(Map data, String key) => data[key] ?? data['bondPoints'];
 
   Map<String, dynamic> toJson() => _$SvtStatusToJson(this);
 

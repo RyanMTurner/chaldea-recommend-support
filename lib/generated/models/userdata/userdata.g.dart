@@ -159,7 +159,11 @@ SvtStatus _$SvtStatusFromJson(Map json) => $checkedCreate('SvtStatus', json, ($c
     cur: $checkedConvert('cur', (v) => v == null ? null : SvtPlan.fromJson(Map<String, dynamic>.from(v as Map))),
     priority: $checkedConvert('priority', (v) => (v as num?)?.toInt() ?? 1),
     bond: $checkedConvert('bond', (v) => (v as num?)?.toInt() ?? 0),
-    bondValue: $checkedConvert('bondValue', (v) => (v as num?)?.toInt() ?? 0),
+    bondValue: $checkedConvert(
+      'bondValue',
+      (v) => (v as num?)?.toInt() ?? 0,
+      readValue: SvtStatus._readBondValue,
+    ),
     equipCmdCodes: $checkedConvert(
       'equipCmdCodes',
       (v) => (v as List<dynamic>?)?.map((e) => (e as num?)?.toInt()).toList(),
