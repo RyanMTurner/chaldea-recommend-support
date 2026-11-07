@@ -644,18 +644,26 @@ class _FormationBondPageState extends State<FormationBondPage> with SingleTicker
           header: S.current.team,
           padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
           children: [
-            TeamSetupCard(
-              key: ObjectKey(_user),
-              formation: formation,
-              quest: quest,
-              user: _user,
-              playerRegion: Region.jp,
-              playerSvtSource: option.favoriteSvtOnly
-                  ? PreferPlayerSvtDataSource.current
-                  : PreferPlayerSvtDataSource.none,
-              svtInfoBuilder: (_) => null,
-              ceInfoBuilder: (_, _) => null,
-              onChanged: () => updateSharedInput(() {}, accountRevision: revision),
+            Row(
+              children: [
+                // Matches the bond table's label column so servants line up with their columns.
+                const SizedBox(width: _bondTableLabelWidth),
+                Expanded(
+                  child: TeamSetupCard(
+                    key: ObjectKey(_user),
+                    formation: formation,
+                    quest: quest,
+                    user: _user,
+                    playerRegion: Region.jp,
+                    playerSvtSource: option.favoriteSvtOnly
+                        ? PreferPlayerSvtDataSource.current
+                        : PreferPlayerSvtDataSource.none,
+                    svtInfoBuilder: (_) => null,
+                    ceInfoBuilder: (_, _) => null,
+                    onChanged: () => updateSharedInput(() {}, accountRevision: revision),
+                  ),
+                ),
+              ],
             ),
             Center(
               child: Wrap(
