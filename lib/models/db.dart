@@ -92,6 +92,10 @@ class _Database {
 
   late final _accounts = LocalDataFile(paths.userDataPath, 'db.userdata', historyDir: paths.backupDirUser);
   late final _preferences = LocalDataFile(paths.settingsPath, 'db.settings');
+
+  /// Only [loadLocalData] (the app's own startup) may turn on writing the user data and settings files. Test processes
+  /// ([initiateForTest]) and worker isolates also point [paths] at the real data folder, but they hold their own
+  /// copies of the data (a blank account in tests), which must never overwrite the user's files.
   bool _storageReady = false;
   bool _userDataRecoveryPending = false;
   bool get userDataRecoveryPending => _userDataRecoveryPending;
@@ -130,7 +134,6 @@ class _Database {
     await paths.initRootPath(testAppPath: testAppPath);
     Hive.init(paths.hiveDir);
     await loadSettings();
-    _storageReady = true;
     settings.network.forceOnline = true;
     AppInfo.initiateForTest();
   }
