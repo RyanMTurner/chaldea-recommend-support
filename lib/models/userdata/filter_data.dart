@@ -413,12 +413,27 @@ class SvtFilterData with FilterDataMixin {
           if ((aNext == null) != (bNext == null)) return aNext == null ? 1 : -1;
           r = (aNext ?? 0).compareTo(bNext ?? 0);
           break;
+        case SvtCompare.level:
+          r = _levelSortValue(aa, user) - _levelSortValue(bb, user);
+          break;
       }
       if (r != 0) {
         return (reversed?.getOrNull(i) ?? key.defaultReversed) ? -r : r;
       }
     }
     return 0;
+  }
+
+  /// owned > not owned, then owned servants by their level cap (from ascension and grails)
+  static int _levelSortValue(Servant? svt, User user) {
+    if (svt == null) return 0;
+    final status = user.svtStatusOf(svt.collectionNo);
+    if (!status.favorite) return 0;
+    final cur = status.cur;
+    final lv = cur.grail > 0
+        ? svt.grailedLv(cur.grail)
+        : (svt.ascensionAdd.lvMax.ascension[cur.ascension] ?? svt.lvMax);
+    return 1000 + lv;
   }
 }
 
@@ -999,7 +1014,8 @@ enum SvtCompare {
   priority(true),
   tdLv(true),
   bondLv(true),
-  bondNext(false);
+  bondNext(false),
+  level(true);
 
   const SvtCompare(this.defaultReversed);
   final bool defaultReversed;
@@ -1018,6 +1034,7 @@ enum SvtCompare {
       SvtCompare.tdLv => '${S.current.np_short} Lv',
       SvtCompare.bondLv => '${S.current.bond} Lv',
       SvtCompare.bondNext => '${S.current.bond}${Language.isZH || Language.isJP ? '' : ' '}NEXT',
+      SvtCompare.level => S.current.level,
     };
   }
 
