@@ -122,6 +122,7 @@ const _$SvtCompareEnumMap = {
   SvtCompare.tdLv: 'tdLv',
   SvtCompare.bondLv: 'bondLv',
   SvtCompare.bondNext: 'bondNext',
+  SvtCompare.level: 'level',
 };
 
 CraftFilterData _$CraftFilterDataFromJson(Map json) => $checkedCreate('CraftFilterData', json, ($checkedConvert) {
