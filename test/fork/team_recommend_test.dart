@@ -167,9 +167,11 @@ void main() async {
 
   test('cheap scoring with the set support: its buffs raise the attacker\'s share of each wave', () async {
     int waveCount(QuestPhase q) => q.stages.map((e) => e.wave).fold(0, (a, b) => a > b ? a : b);
-    final quest = db.gameData.questPhases.values.firstWhere(
-      (q) => q.type == QuestType.free && waveCount(q) == 3 && q.stages.every((s) => s.enemies.isNotEmpty),
-    );
+    // Pick by HP and lowest id, not map order: the quest data files load in parallel, so the order varies per run.
+    int waveHp(Stage s) => s.enemies.where((e) => e.deck == DeckType.enemy).fold(0, (sum, e) => sum + e.hp);
+    final quest = db.gameData.questPhases.values
+        .where((q) => q.type == QuestType.free && waveCount(q) == 3 && q.stages.every((s) => waveHp(s) >= 50000))
+        .reduce((a, b) => a.id * 100 + a.phase <= b.id * 100 + b.phase ? a : b);
     // a weak Altria (Lv.1 NP1) doesn't clear on her own; Merlin's party ATK/Buster buffs add damage
     final altria = PlayerSvtData.id(100100)
       ..lv = 1
