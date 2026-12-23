@@ -13,8 +13,16 @@ class SkillEffect {
   // Transl<String, String> Function(SkillEffect effect) name;
   bool Function(BaseFunction func)? validate;
 
+  /// If set, a matched buff must also have this trait, and the trait name is used as the label.
+  final Trait? buffTrait;
+
+  /// If not empty, a matched buff must have none of these traits.
+  final List<Trait> excludedBuffTraits;
+
   SkillEffect(this.effectType, {this.funcTypes = const [], this.buffTypes = const [], this.validate})
-    : assert(funcTypes.isNotEmpty || buffTypes.isNotEmpty);
+    : buffTrait = null,
+      excludedBuffTraits = const [],
+      assert(funcTypes.isNotEmpty || buffTypes.isNotEmpty);
 
   Transl<String, String> get transl {
     var mapping = Transl.md.enums.effectType[effectType];
@@ -32,11 +40,26 @@ class SkillEffect {
   }
 
   String get lName {
+    final buffTrait = this.buffTrait;
+    if (buffTrait != null) {
+      // "buff Poison" -> "Poison"
+      return Transl.traitName(buffTrait.value).replaceFirst(RegExp(r'^buff\s*'), '');
+    }
     String s = transl.l;
     return validate == null ? s : '$s*';
   }
 
   bool match(BaseFunction func) {
+    final buffTrait = this.buffTrait;
+    if (buffTrait != null) {
+      return func.buffs.any((buff) => buffTypes.contains(buff.type) && buff.vals.contains(buffTrait.value));
+    }
+    if (excludedBuffTraits.isNotEmpty) {
+      return func.buffs.any(
+        (buff) =>
+            buffTypes.contains(buff.type) && !excludedBuffTraits.any((trait) => buff.vals.contains(trait.value)),
+      );
+    }
     if (funcTypes.contains(func.funcType) || func.buffs.any((buff) => buffTypes.contains(buff.type))) {
       if (validate != null) return validate!(func);
       return true;
@@ -44,8 +67,24 @@ class SkillEffect {
     return false;
   }
 
-  SkillEffect._buff(this.effectType, BuffType buffType, {this.validate}) : buffTypes = [buffType], funcTypes = [];
-  SkillEffect._func(this.effectType, FuncType funcType, {this.validate}) : buffTypes = [], funcTypes = [funcType];
+  SkillEffect._buff(this.effectType, BuffType buffType, {this.validate})
+    : buffTypes = [buffType],
+      funcTypes = [],
+      buffTrait = null,
+      excludedBuffTraits = const [];
+  SkillEffect._func(this.effectType, FuncType funcType, {this.validate})
+    : buffTypes = [],
+      funcTypes = [funcType],
+      buffTrait = null,
+      excludedBuffTraits = const [];
+  SkillEffect._buffWithTrait(this.effectType, BuffType buffType, Trait this.buffTrait)
+    : buffTypes = [buffType],
+      funcTypes = [],
+      excludedBuffTraits = const [];
+  SkillEffect._buffWithoutTraits(this.effectType, BuffType buffType, this.excludedBuffTraits)
+    : buffTypes = [buffType],
+      funcTypes = [],
+      buffTrait = null;
 
   static List<SkillEffect> values = [...kAttack, ...kDefence, ...kDebuffRelated, ...kOthers];
   static List<SkillEffect> kAttack = [
@@ -84,7 +123,10 @@ class SkillEffect {
     addMaxhp,
   ];
   static List<SkillEffect> kDebuffRelated = [
-    reduceHp,
+    poison,
+    curse,
+    burn,
+    otherHpLoss,
     upTolerance,
     avoidStateNegative,
     upGrantstate,
@@ -130,6 +172,7 @@ class SkillEffect {
     SkillEffect.fieldIndividuality,
   ];
   static List<SkillEffect> ccIgnores = [
+    SkillEffect.otherHpLoss,
     SkillEffect.damageNpSP,
     // SkillEffect.upAtk,
     SkillEffect.regainStar,
@@ -157,6 +200,7 @@ class SkillEffect {
   ];
 
   static List<SkillEffect> get mcIgnores => [
+    SkillEffect.otherHpLoss,
     SkillEffect.upDamage,
     SkillEffect.addDamage,
     SkillEffect.regainStar,
@@ -281,8 +325,18 @@ class SkillEffect {
   static SkillEffect addMaxhp = SkillEffect._buff('addMaxhp', BuffType.addMaxhp);
 
   /// 状态异常系
+  // 毒/诅咒/灼伤
+  static SkillEffect poison = SkillEffect._buffWithTrait('poison', BuffType.reduceHp, Trait.buffPoison);
+  static SkillEffect curse = SkillEffect._buffWithTrait('curse', BuffType.reduceHp, Trait.buffCurse);
+  static SkillEffect burn = SkillEffect._buffWithTrait('burn', BuffType.reduceHp, Trait.buffBurn);
+  // HP loss per turn without the traits above, e.g. The Black Grail's demerit.
+  // Named explicitly since it isn't in the effect type translations
+  static SkillEffect otherHpLoss = SkillEffect._buffWithoutTraits('Other HP Loss', BuffType.reduceHp, [
+    Trait.buffPoison,
+    Trait.buffCurse,
+    Trait.buffBurn,
+  ]);
   // 弱体耐性提升
-  static SkillEffect reduceHp = SkillEffect._buff('reduceHp', BuffType.reduceHp);
   static SkillEffect upTolerance = SkillEffect(
     'upTolerance',
     buffTypes: [BuffType.upTolerance],
