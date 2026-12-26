@@ -995,6 +995,12 @@ class ImportHttpPageState extends State<ImportHttpPage> {
     for (final equip in mstData!.userEquip) {
       user.mysticCodes[equip.equipId] = equip.lv;
     }
+    // Keep earlier counts of the same game account, but never mix two accounts.
+    if (lastImportDifferent) user.questRuns.clear();
+    for (final userQuest in data.userQuest) {
+      final quest = db.gameData.quests[userQuest.questId];
+      user.questRuns[userQuest.questId] = userQuest.getSuccessFailedNum(quest).successNum;
+    }
     user.lastImportId = userGame.friendCode;
 
     db.itemCenter.init();

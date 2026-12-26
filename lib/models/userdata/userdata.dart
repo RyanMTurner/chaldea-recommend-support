@@ -173,6 +173,9 @@ class User {
   Map<int, CraftStatus> craftEssences;
   Map<int, CmdCodeStatus> cmdCodes;
   Map<int, int> mysticCodes;
+
+  /// Successful runs per quest id, as of the last HTTPS import. Empty if never imported.
+  Map<int, int> questRuns;
   Set<String> summons;
   Set<int> myRoomMusic;
 
@@ -203,6 +206,7 @@ class User {
     Map<int, CraftStatus>? craftEssences,
     Map<int, CmdCodeStatus>? cmdCodes,
     Map<int, int>? mysticCodes,
+    Map<int, int>? questRuns,
     Set<String>? summons,
     Set<int>? myRoomMusic,
     Map<int, ClassBoardPlan>? classBoards,
@@ -223,6 +227,7 @@ class User {
        craftEssences = craftEssences ?? {},
        cmdCodes = cmdCodes ?? {},
        mysticCodes = mysticCodes ?? {},
+       questRuns = questRuns ?? {},
        summons = summons ?? {},
        myRoomMusic = myRoomMusic ?? {},
        classBoards = classBoards ?? {},
@@ -327,6 +332,7 @@ class User {
     eventItemCalc = sortDict(eventItemCalc);
     craftEssences = sortDict(craftEssences);
     mysticCodes = sortDict(mysticCodes);
+    questRuns = sortDict(questRuns);
     cmdCodes = sortDict(cmdCodes);
     summons = (summons.toList()..sort()).toSet();
     myRoomMusic = (myRoomMusic.toList()..sort()).toSet();
