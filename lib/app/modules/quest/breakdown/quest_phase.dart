@@ -917,11 +917,13 @@ class _QuestPhaseWidgetState extends State<QuestPhaseWidget> {
 
     if (curPhase.drops.isNotEmpty) {
       final bool showDropHint = curPhase.dropsFromAllHashes == true && curPhase.enemyHashes.length > 1;
+      final questRuns = db.curUser.questRuns;
       Widget header = Text.rich(
         TextSpan(
           text: 'Rayshift Drops (',
           children: [
             TextSpan(text: S.current.quest_runs(curPhase.drops.first.runs)),
+            if (questRuns.isNotEmpty) TextSpan(text: ', ${questRuns[curPhase.id] ?? 0} by user'),
             if (showDropHint) const CenterWidgetSpan(child: Icon(Icons.help_outline, size: 18)),
             const TextSpan(text: ')'),
           ],

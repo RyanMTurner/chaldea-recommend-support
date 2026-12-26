@@ -92,6 +92,10 @@ User _$UserFromJson(Map json) => $checkedCreate('User', json, ($checkedConvert) 
       'mysticCodes',
       (v) => (v as Map?)?.map((k, e) => MapEntry(int.parse(k as String), (e as num).toInt())),
     ),
+    questRuns: $checkedConvert(
+      'questRuns',
+      (v) => (v as Map?)?.map((k, e) => MapEntry(int.parse(k as String), (e as num).toInt())),
+    ),
     summons: $checkedConvert('summons', (v) => (v as List<dynamic>?)?.map((e) => e as String).toSet()),
     myRoomMusic: $checkedConvert('myRoomMusic', (v) => (v as List<dynamic>?)?.map((e) => (e as num).toInt()).toSet()),
     classBoards: $checkedConvert(
@@ -142,6 +146,7 @@ Map<String, dynamic> _$UserToJson(User instance) => <String, dynamic>{
   'craftEssences': instance.craftEssences.map((k, e) => MapEntry(k.toString(), e.toJson())),
   'cmdCodes': instance.cmdCodes.map((k, e) => MapEntry(k.toString(), e.toJson())),
   'mysticCodes': instance.mysticCodes.map((k, e) => MapEntry(k.toString(), e)),
+  'questRuns': instance.questRuns.map((k, e) => MapEntry(k.toString(), e)),
   'summons': instance.summons.toList(),
   'myRoomMusic': instance.myRoomMusic.toList(),
   'freeLPParams': instance.freeLPParams.toJson(),

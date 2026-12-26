@@ -137,6 +137,7 @@ class _AccountPageState extends State<AccountPage> {
           plan.clear();
         }
         user.mysticCodes.clear();
+        user.questRuns.clear();
         updateData(key == db.userData.curUserKey);
       },
     ).showDialog(context);
