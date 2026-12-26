@@ -572,11 +572,13 @@ class CraftFilterData with FilterDataMixin {
 /// Command Code
 enum CmdCodeCompare {
   no,
-  rarity;
+  rarity,
+  value;
 
   String get shownName => switch (this) {
     CmdCodeCompare.no => S.current.filter_sort_number,
     CmdCodeCompare.rarity => S.current.filter_sort_rarity,
+    CmdCodeCompare.value => S.current.info_value,
   };
 }
 
@@ -643,7 +645,44 @@ class CmdCodeFilterData with FilterDataMixin {
 
   Map<String, dynamic> toJson() => _$CmdCodeFilterDataToJson(this);
 
-  static int compare(CommandCode a, CommandCode b, {List<CmdCodeCompare>? keys, List<bool>? reversed}) {
+  /// Highest value among the code's effects that match the filtered effect types, in displayed units (30% -> 30).
+  /// Always 0 if no effect type is filtered.
+  double effectValue(CommandCode cc) {
+    if (effectType.isEmpty) return 0;
+    double? result;
+
+    void check(NiceFunction func, DataVals? vals) {
+      if (vals == null) return;
+      if (effectTarget.isNotEmpty && !effectTarget.matchOne(EffectTarget.fromFunc(func.funcTargetType))) return;
+      if (!EffectFilterUtil.checkFuncTraits(func, targetTrait)) return;
+      if (!effectType.options.any((effect) => effect.match(func))) return;
+      final value = EffectFilterUtil.getFuncValue(func, vals);
+      if (result == null || value > result!) result = value;
+    }
+
+    for (final skill in cc.skills) {
+      for (final func in skill.filteredFunction<NiceFunction>()) {
+        final vals = func.svals.firstOrNull;
+        if (vals == null) continue;
+        check(func, vals);
+        // effects of the skill triggered by this function, at the triggered level
+        final level = kBuffValueTriggerTypes[func.buffs.firstOrNull?.type]?.first(vals).level ?? 1;
+        for (final triggered in NiceFunction.getTriggerFuncs<NiceFunction>(func: func)) {
+          check(triggered, triggered.svals.getOrNull(level - 1) ?? triggered.svals.firstOrNull);
+        }
+      }
+    }
+    return result ?? 0;
+  }
+
+  /// [effectValues]: command code id -> [effectValue], used by [CmdCodeCompare.value]
+  static int compare(
+    CommandCode a,
+    CommandCode b, {
+    List<CmdCodeCompare>? keys,
+    List<bool>? reversed,
+    Map<int, double> effectValues = const {},
+  }) {
     if (keys == null || keys.isEmpty) {
       keys = [CmdCodeCompare.no];
     }
@@ -651,12 +690,14 @@ class CmdCodeFilterData with FilterDataMixin {
       int r = switch (keys[i]) {
         CmdCodeCompare.no => a.collectionNo - b.collectionNo,
         CmdCodeCompare.rarity => a.rarity - b.rarity,
+        CmdCodeCompare.value => (effectValues[a.id] ?? 0).compareTo(effectValues[b.id] ?? 0),
       };
       if (r != 0) {
         return (reversed?.getOrNull(i) ?? false) ? -r : r;
       }
     }
-    return 0;
+    // keep ties in a fixed order, since "no" may not be among the keys
+    return b.collectionNo - a.collectionNo;
   }
 }
 

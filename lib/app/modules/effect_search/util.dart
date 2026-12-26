@@ -24,6 +24,32 @@ class EffectFilterUtil {
     return false;
   }
 
+  /// Main value of [func] in displayed units, e.g. 30 for 30%. 0 if it has no meaningful value.
+  static double getFuncValue(BaseFunction func, DataVals vals) {
+    final buff = func.buffs.firstOrNull;
+    if (buff != null) {
+      // Value is the triggered skill's id
+      if (kBuffValueTriggerTypes.containsKey(buff.type)) return 0;
+      // for buffs scaling with HP, take the highest they can reach
+      final hpBonus = [vals.RatioHPHigh ?? 0, vals.RatioHPLow ?? 0].reduce((a, b) => a > b ? a : b);
+      return ((vals.Value ?? 0) + hpBonus) / (buff.percentBase ?? 1);
+    }
+    int? value = vals.Value;
+    switch (func.funcType) {
+      case FuncType.gainHpFromTargets:
+        value = vals.DependFuncVals?.Value;
+      case FuncType.gainNpFromTargets:
+        value = vals.DependFuncVals?.Value2 ?? vals.DependFuncVals?.Value;
+      case FuncType.subState:
+        // number of removed effects, not limited if neither is set
+        if ((value ?? 0) <= 0) value = vals.Value2;
+        if ((value ?? 0) <= 0) return double.infinity;
+      default:
+        break;
+    }
+    return (value ?? 0) / (kFuncValPercentType[func.funcType] ?? 1);
+  }
+
   static final reduceHpTraits = [Trait.buffPoison.value, Trait.buffCurse.value, Trait.buffBurn.value];
   static FilterGroup buildTraitFilter(
     BuildContext context,

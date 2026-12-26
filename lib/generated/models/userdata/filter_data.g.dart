@@ -171,7 +171,11 @@ Map<String, dynamic> _$CmdCodeFilterDataToJson(CmdCodeFilterData instance) => <S
   'sortReversed': instance.sortReversed,
 };
 
-const _$CmdCodeCompareEnumMap = {CmdCodeCompare.no: 'no', CmdCodeCompare.rarity: 'rarity'};
+const _$CmdCodeCompareEnumMap = {
+  CmdCodeCompare.no: 'no',
+  CmdCodeCompare.rarity: 'rarity',
+  CmdCodeCompare.value: 'value',
+};
 
 MysticCodeFilterData _$MysticCodeFilterDataFromJson(Map json) =>
     $checkedCreate('MysticCodeFilterData', json, ($checkedConvert) {

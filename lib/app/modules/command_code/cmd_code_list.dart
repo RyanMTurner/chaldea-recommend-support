@@ -48,8 +48,18 @@ class CmdCodeListPageState extends State<CmdCodeListPage> with SearchableListSta
 
   @override
   Widget build(BuildContext context) {
+    final effectValues = <int, double>{
+      if (filterData.sortKeys.contains(CmdCodeCompare.value) && filterData.effectType.isNotEmpty)
+        for (final cc in wholeData) cc.id: filterData.effectValue(cc),
+    };
     filterShownList(
-      compare: (a, b) => CmdCodeFilterData.compare(a, b, keys: filterData.sortKeys, reversed: filterData.sortReversed),
+      compare: (a, b) => CmdCodeFilterData.compare(
+        a,
+        b,
+        keys: filterData.sortKeys,
+        reversed: filterData.sortReversed,
+        effectValues: effectValues,
+      ),
     );
     return scrollListener(
       useGrid: filterData.useGrid,
