@@ -24,8 +24,8 @@ class TdWorkPayload {
   final PlayerSvtData? target;
   final bool includeNoCe;
 
-  /// "Propose NP Up": NP levels below 5 raised by 1.
-  final bool npUp;
+  /// [TdDmgSolver.raising]
+  final TdProposal? raising;
 
   /// Crit Damage page: [TdDmgSolver.critMode], and the card type of [target]'s result.
   final bool critMode;
@@ -37,7 +37,7 @@ class TdWorkPayload {
     required this.ids,
     this.target,
     this.includeNoCe = false,
-    this.npUp = false,
+    this.raising,
     this.critMode = false,
     this.critCardType,
   });
@@ -65,7 +65,7 @@ TdWorkPayload _payload(TdDmgSolver solver, List<int> ids, {TdDmgResult? target, 
       ids: ids,
       target: target?.originalSvtData,
       includeNoCe: includeNoCe,
-      npUp: solver.npUp,
+      raising: solver.raising,
       critMode: solver.critMode,
       critCardType: target?.critCardType,
     );
@@ -85,7 +85,7 @@ void Function(int worker, Object? progress) _progressSum(int parts, int total) {
 Future<Object?> _rankingTask(Object? payload, void Function(Object? progress) report) async {
   final work = payload as TdWorkPayload;
   _applyContext(work);
-  final solver = TdDmgSolver(critMode: work.critMode)..npUp = work.npUp;
+  final solver = TdDmgSolver(critMode: work.critMode)..raising = work.raising;
   final servants = work.ids.map((id) => db.gameData.servantsById[id]).whereType<Servant>().toList();
   await solver.calculateServants(servants, onProgress: (done, _) => report(done));
   for (final result in solver.results) {

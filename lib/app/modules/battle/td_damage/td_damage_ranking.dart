@@ -67,17 +67,14 @@ class _TdDamageRankingState extends State<TdDamageRanking> with SingleTickerProv
                 });
               }
             },
-            // NP level doesn't change card damage
-            onProposeNpUp: widget.critMode
-                ? null
-                : () async {
-                    await solver.calculateNpUp();
-                    if (mounted) {
-                      setState(() {
-                        _tabController.index = 1;
-                      });
-                    }
-                  },
+            onPropose: (proposal) async {
+              await solver.calculateProposal(proposal);
+              if (mounted) {
+                setState(() {
+                  _tabController.index = 1;
+                });
+              }
+            },
           ),
           TdDmgRankingTab(
             solver: solver,

@@ -81,7 +81,7 @@ class _TdDmgRankingTabState extends State<TdDmgRankingTab> {
                     value: _sortType,
                     items: [
                       for (final type in _SortType.values)
-                        if (!(widget.solver.critMode && type == _SortType.npUp))
+                        if (type.proposal == null || widget.solver.proposals.contains(type.proposal))
                           DropdownMenuItem(value: type, child: Text(type.shownName)),
                     ],
                     onChanged: (v) {
@@ -144,10 +144,11 @@ class _TdDmgRankingTabState extends State<TdDmgRankingTab> {
         results.sort2((e) => e.svt.collectionNo);
         break;
       case _SortType.npUp:
-        // biggest NP up gain first; like Damage until "Propose NP Up" has been run
+      case _SortType.fouUp:
+        // biggest gain first; like Damage unless the current results are from that proposal
         results.sortByList(
           (e) => [
-            if (widget.solver.npUpCalculated) -e.npUpGain,
+            if (widget.solver.proposed == _sortType.proposal) -e.proposedGain,
             e.hasInstantDeathSuccess ? 0 : 1,
             -e.totalDamage,
             -e.attackNp,
@@ -229,13 +230,13 @@ class _TdDmgRankingTabState extends State<TdDmgRankingTab> {
         textScaler: const TextScaler.linear(0.9),
       ),
     );
-    // "Propose NP Up": what one more NP level adds, only for servants it changes
-    final npUpGain = result.npUpGain;
-    Widget? npUpColumn;
-    if (npUpGain > 0) {
-      final percent = result.totalDamage > 0 ? npUpGain / result.totalDamage * 100 : 0.0;
-      npUpColumn = Text(
-        '+${npUpGain.format(groupSeparator: ",", compact: false)}\n+${percent.toStringAsFixed(1)}%',
+    // "Propose NP Up"/"Propose Fou Up": what the proposal adds, only for servants it changes
+    final proposedGain = result.proposedGain;
+    Widget? proposedColumn;
+    if (proposedGain > 0) {
+      final percent = result.totalDamage > 0 ? proposedGain / result.totalDamage * 100 : 0.0;
+      proposedColumn = Text(
+        '+${proposedGain.format(groupSeparator: ",", compact: false)}\n+${percent.toStringAsFixed(1)}%',
         textAlign: TextAlign.end,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary),
       );
@@ -261,7 +262,7 @@ class _TdDmgRankingTabState extends State<TdDmgRankingTab> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (npUpColumn != null) ...[npUpColumn, const SizedBox(width: 16)],
+          if (proposedColumn != null) ...[proposedColumn, const SizedBox(width: 16)],
           Wrap(
             alignment: WrapAlignment.end,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -1419,7 +1420,14 @@ enum _SortType {
   attackNp,
   totalNp,
   id,
-  npUp;
+  npUp,
+  fouUp;
+
+  TdProposal? get proposal => switch (this) {
+    npUp => TdProposal.npUp,
+    fouUp => TdProposal.fouUp,
+    _ => null,
+  };
 
   bool get isNp => this == _SortType.attackNp || this == _SortType.totalNp;
 
@@ -1434,7 +1442,9 @@ enum _SortType {
       case _SortType.id:
         return 'ID';
       case _SortType.npUp:
-        return 'NP Up Difference';
+        return TdProposal.npUp.sortText;
+      case _SortType.fouUp:
+        return TdProposal.fouUp.sortText;
     }
   }
 }

@@ -25,6 +25,42 @@ import 'td_workers.dart';
 //  * 随机数)
 // ± 伤害附加与减免 ∓ 被伤害减免与提升
 
+/// What a "Propose ..." button raises. Only one at a time: each proposal replaces the results of the other.
+enum TdProposal {
+  /// Every NP level below 5 raised by 1.
+  npUp('Propose NP Up', 'NP Up Difference'),
+
+  /// Fous below 3000 raised to the next thousand, HP and ATK each on its own.
+  fouUp('Propose Fou Up', 'Fou Up Difference');
+
+  const TdProposal(this.buttonText, this.sortText);
+  final String buttonText;
+  final String sortText;
+
+  static const int kMaxFou = 3000;
+
+  /// 0~999 -> 1000, 1000~1999 -> 2000, 2000~2999 -> 3000, 3000 stays.
+  static int nextFou(int fou) => fou >= kMaxFou ? fou : (fou ~/ 1000 + 1) * 1000;
+
+  /// Whether there is anything left to raise.
+  bool canRaise(PlayerSvtData data) => switch (this) {
+    npUp => data.tdLv < 5,
+    fouUp => data.atkFou < kMaxFou || data.hpFou < kMaxFou,
+  };
+
+  void raise(PlayerSvtData data) {
+    if (!canRaise(data)) return;
+    switch (this) {
+      case npUp:
+        data.tdLv += 1;
+      case fouUp:
+        data
+          ..atkFou = nextFou(data.atkFou)
+          ..hpFou = nextFou(data.hpFou);
+    }
+  }
+}
+
 class TdDmgResult {
   final PlayerSvtData originalSvtData;
   final Servant svt;
@@ -38,11 +74,11 @@ class TdDmgResult {
   /// Crit Damage mode: the card type (Buster/Arts/Quick) of the single critical card used instead of the NP.
   int? critCardType;
 
-  /// "Propose NP Up": damage with the NP level raised by 1 (only below NP5, after [TdDmgSolver.calculateNpUp]).
-  int? npUpDamage;
+  /// Damage with the [TdProposal] applied (only if it changes this servant, after [TdDmgSolver.calculateProposal]).
+  int? proposedDamage;
 
-  /// Damage gained by the NP level up, if any.
-  int get npUpGain => npUpDamage == null ? 0 : max(0, npUpDamage! - totalDamage);
+  /// Damage gained by the proposal, if any.
+  int get proposedGain => proposedDamage == null ? 0 : max(0, proposedDamage! - totalDamage);
 
   // Best Supports ranking, lazily calculated on demand
   int? supportBaseDamage;
@@ -148,6 +184,9 @@ class TdDmgSolver {
   /// critical card of that type instead of the NP.
   final bool critMode;
 
+  /// Proposals available on this page: the NP level doesn't change card damage.
+  List<TdProposal> get proposals => critMode ? const [TdProposal.fouUp] : TdProposal.values;
+
   static final kCritCardTypes = [CardType.buster.value, CardType.arts.value, CardType.quick.value];
 
   TdDamageOptions get options => db.settings.battleSim.tdDmgOptions;
@@ -156,17 +195,17 @@ class TdDmgSolver {
 
   final running = ValueNotifier<bool>(false);
 
-  /// Raise every NP level below 5 by 1 (the second calculation of [calculateNpUp]).
-  bool npUp = false;
+  /// Applied to every servant (only during the second calculation of [calculateProposal]).
+  TdProposal? raising;
 
-  /// The current results come from [calculateNpUp]: they have [TdDmgResult.npUpDamage].
-  bool npUpCalculated = false;
+  /// The current results come from [calculateProposal]: they have this proposal's [TdDmgResult.proposedDamage].
+  TdProposal? proposed;
 
   Future<void> calculate() async {
     if (running.value) return;
     try {
       running.value = true;
-      npUpCalculated = false;
+      proposed = null;
       // let button update
       // await Future.delayed(const Duration(milliseconds: 200));
       await EasyThrottle.throttleAsync('td_dmg_calculate', _calculate);
@@ -179,24 +218,24 @@ class TdDmgSolver {
     }
   }
 
-  /// "Propose NP Up": calculates the damage list, then again with every NP level below 5 raised by 1. The
-  /// results are the normal ones, each with its [TdDmgResult.npUpDamage].
-  Future<void> calculateNpUp() async {
+  /// "Propose NP Up"/"Propose Fou Up": calculates the damage list, then again with [proposal] applied. The
+  /// results are the normal ones, each with its [TdDmgResult.proposedDamage].
+  Future<void> calculateProposal(TdProposal proposal) async {
     if (running.value) return;
     try {
       running.value = true;
-      await EasyThrottle.throttleAsync('td_dmg_calculate_np_up', () async {
-        npUpCalculated = false;
+      await EasyThrottle.throttleAsync('td_dmg_calculate_${proposal.name}', () async {
+        proposed = null;
         await _calculate();
         final base = List.of(results);
         final baseErrors = List.of(errors);
-        npUp = true;
+        raising = proposal;
         try {
           await _calculate();
         } finally {
-          npUp = false;
+          raising = null;
         }
-        final raised = {for (final result in results) npUpKey(result): result.totalDamage};
+        final raised = {for (final result in results) proposalKey(result): result.totalDamage};
         results
           ..clear()
           ..addAll(base);
@@ -204,22 +243,26 @@ class TdDmgSolver {
           ..clear()
           ..addAll(baseErrors);
         for (final result in results) {
-          if (result.originalSvtData.tdLv < 5) result.npUpDamage = raised[npUpKey(result)];
+          if (proposal.canRaise(result.originalSvtData)) result.proposedDamage = raised[proposalKey(result)];
         }
-        npUpCalculated = true;
+        proposed = proposal;
       });
       await EasyLoading.dismiss();
     } catch (e, s) {
       tryEasyLoading(() => EasyLoading.showError(e.toString()));
-      logger.e('calc NP up ranking failed', e, s);
+      logger.e('calc ${proposal.name} ranking failed', e, s);
     } finally {
       running.value = false;
     }
   }
 
-  /// Matches a result with its NP up counterpart (same servant, ascension and NP; only the NP level differs).
-  static String npUpKey(TdDmgResult result) =>
-      '${result.svt.id}:${result.originalSvtData.limitCount}:${result.originalSvtData.td?.id}';
+  /// Matches a result with its raised counterpart (same servant, ascension, NP, skills and crit card; only the
+  /// NP level or fous differ).
+  static String proposalKey(TdDmgResult result) {
+    final data = result.originalSvtData;
+    final skills = data.skills.map((e) => e?.id).join(',');
+    return '${result.svt.id}:${data.limitCount}:${data.td?.id}:$skills:${result.critCardType}';
+  }
 
   /// Worker isolates to use (the "CPU Cores" option); 0 = calculate on the UI thread.
   int get workerCount => kIsWeb ? 0 : max(0, options.cores);
@@ -960,7 +1003,7 @@ class TdDmgSolver {
         limitCount: limitCount,
       );
     }
-    if (npUp && data.tdLv < 5) data.tdLv += 1;
+    raising?.raise(data);
     data.grandSvt = options.grandSvt.isGrand(svt);
     if (data.grandSvt && !options.grandBoard.isNone) {
       if (options.equip2Type != BondEquipType.none) {

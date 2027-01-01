@@ -27,9 +27,9 @@ class TdDmgOptionsTab extends StatefulWidget {
   final TdDmgSolver solver;
   final VoidCallback onStart;
 
-  /// "Propose NP Up": calculate, then again with NP levels below 5 raised by 1.
-  final VoidCallback? onProposeNpUp;
-  const TdDmgOptionsTab({super.key, required this.solver, required this.onStart, this.onProposeNpUp});
+  /// "Propose NP Up"/"Propose Fou Up": calculate, then again with the proposal applied.
+  final ValueChanged<TdProposal> onPropose;
+  const TdDmgOptionsTab({super.key, required this.solver, required this.onStart, required this.onPropose});
 
   @override
   State<TdDmgOptionsTab> createState() => _TdDmgOptionsTabState();
@@ -60,12 +60,12 @@ class _TdDmgOptionsTabState extends State<TdDmgOptionsTab> {
                 builder: (context, value, child) =>
                     FilledButton(onPressed: value ? null : widget.onStart, child: Text(S.current.calculate)),
               ),
-              if (widget.onProposeNpUp != null)
+              for (final proposal in widget.solver.proposals)
                 ValueListenableBuilder(
                   valueListenable: widget.solver.running,
                   builder: (context, value, child) => FilledButton.tonal(
-                    onPressed: value ? null : widget.onProposeNpUp,
-                    child: const Text('Propose NP Up'),
+                    onPressed: value ? null : () => widget.onPropose(proposal),
+                    child: Text(proposal.buttonText),
                   ),
                 ),
             ],

@@ -25,7 +25,7 @@ void main() async {
       final ssr = db.gameData.servantsById[100100]!; // Altria, 5*
       final low = db.gameData.servantsNoDup.values.firstWhere((s) => s.isUserSvt && s.rarity == 3);
       expect(solver.getSvtData(ssr, 4)!.tdLv, 1);
-      solver.npUp = true;
+      solver.raising = TdProposal.npUp;
       expect(solver.getSvtData(ssr, 4)!.tdLv, 2);
       expect(solver.getSvtData(low, 4)!.tdLv, 5, reason: 'already NP5');
     } finally {
@@ -39,12 +39,12 @@ void main() async {
   test('gain is the raised damage minus the damage, 0 without an NP up result', () {
     final svt = db.gameData.servantsById[100100]!;
     final result = TdDmgResult(PlayerSvtData.svt(svt), BattleData())..totalDamage = 100000;
-    expect(result.npUpGain, 0);
-    result.npUpDamage = 125000;
-    expect(result.npUpGain, 25000);
-    result.npUpDamage = 90000;
-    expect(result.npUpGain, 0, reason: 'never negative');
+    expect(result.proposedGain, 0);
+    result.proposedDamage = 125000;
+    expect(result.proposedGain, 25000);
+    result.proposedDamage = 90000;
+    expect(result.proposedGain, 0, reason: 'never negative');
     final raised = TdDmgResult(PlayerSvtData.svt(svt)..tdLv = 5, BattleData());
-    expect(TdDmgSolver.npUpKey(result), TdDmgSolver.npUpKey(raised), reason: 'matched across NP levels');
+    expect(TdDmgSolver.proposalKey(result), TdDmgSolver.proposalKey(raised), reason: 'matched across NP levels');
   });
 }
