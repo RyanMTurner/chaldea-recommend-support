@@ -34,10 +34,10 @@ void main() async {
   };
 
   test('chip labels', () {
-    expect(SvtFouState.values.map((e) => e.shownName), ['<1k', '=1k', '>1k <2k', '=2k', '>2k <3k', '=3k']);
+    expect(SvtFouState.values.map((e) => e.shownName), ['<1k', '=1k', '>1k <2k', '=2k', '>2k <3k', '=3k', 'HP != ATK']);
   });
 
-  test('each total matches exactly one chip', () {
+  test('equal HP and ATK match exactly one chip', () {
     for (final (fou, state) in [
       ((0, 0, 0), SvtFouState.below1k),
       ((19, 0, 0), SvtFouState.below1k),
@@ -55,9 +55,16 @@ void main() async {
     }
   });
 
-  test('lower one of HP and ATK is used', () {
-    expect(matched(status((20, 50, 10), (20, 0, 0))), {SvtFouState.equal1k});
-    expect(matched(status((20, 0, 0), (20, 50, 10))), {SvtFouState.equal1k});
+  test('different HP and ATK: lower one is used, and HP != ATK matches', () {
+    expect(matched(status((20, 50, 10), (20, 0, 0))), {SvtFouState.equal1k, SvtFouState.hpAtkDiffer});
+    expect(matched(status((20, 0, 0), (20, 50, 10))), {SvtFouState.equal1k, SvtFouState.hpAtkDiffer});
+    // also within the same range
+    expect(matched(status((20, 10, 0), (20, 20, 0))), {SvtFouState.below2k, SvtFouState.hpAtkDiffer});
+  });
+
+  test('HP != ATK compares totals, not single tiers', () {
+    // 1000 each, from different tiers
+    expect(matched(status((20, 0, 0), (0, 50, 0))), {SvtFouState.equal1k});
   });
 
   test('servant not owned -> hidden', () {

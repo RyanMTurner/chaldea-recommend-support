@@ -1168,19 +1168,23 @@ enum SvtStatusState {
   };
 }
 
-/// Total fou enhancement (3★ + 4★ + 5★) of a single stat, 0~3000
+/// Total fou enhancement (3★ + 4★ + 5★), 0~3000 for each of HP and ATK
 enum SvtFouState {
   below1k('<1k'),
   equal1k('=1k'),
   below2k('>1k <2k'),
   equal2k('=2k'),
   below3k('>2k <3k'),
-  equal3k('=3k');
+  equal3k('=3k'),
+  hpAtkDiffer('HP != ATK');
 
   const SvtFouState(this.shownName);
   final String shownName;
 
-  static SvtFouState fromValue(int fou) => switch (fou) {
+  /// The thousands chip uses the lower one of HP and ATK.
+  static Set<SvtFouState> fromValues(int hp, int atk) => {_fromValue(hp < atk ? hp : atk), if (hp != atk) hpAtkDiffer};
+
+  static SvtFouState _fromValue(int fou) => switch (fou) {
     < 1000 => below1k,
     1000 => equal1k,
     < 2000 => below2k,
