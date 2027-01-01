@@ -229,6 +229,7 @@ class SvtFilterData with FilterDataMixin {
   final miscStatus = FilterRadioData<SvtStatusMiscType>();
   final planCompletion = FilterGroupData<SvtPlanScope>();
   final curStatus = FilterGroupData<SvtStatusState>();
+  final fouStatus = FilterGroupData<SvtFouState>();
   final priority = FilterGroupData<int>(
     onChanged: () {
       db.itemCenter.updateSvts(all: true);
@@ -286,6 +287,7 @@ class SvtFilterData with FilterDataMixin {
     rarity,
     attribute,
     curStatus,
+    fouStatus,
     planCompletion,
     miscStatus,
     // bondCompare,
@@ -1163,6 +1165,28 @@ enum SvtStatusState {
     append9 => 'A|≥9',
     // append10 => 'A|≥10',
     appendAvailable => 'Append Available',
+  };
+}
+
+/// Total fou enhancement (3★ + 4★ + 5★) of a single stat, 0~3000
+enum SvtFouState {
+  below1k('<1k'),
+  equal1k('=1k'),
+  below2k('>1k <2k'),
+  equal2k('=2k'),
+  below3k('>2k <3k'),
+  equal3k('=3k');
+
+  const SvtFouState(this.shownName);
+  final String shownName;
+
+  static SvtFouState fromValue(int fou) => switch (fou) {
+    < 1000 => below1k,
+    1000 => equal1k,
+    < 2000 => below2k,
+    2000 => equal2k,
+    < 3000 => below3k,
+    _ => equal3k,
   };
 }
 

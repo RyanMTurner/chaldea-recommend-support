@@ -513,6 +513,7 @@ class _SvtBondDetailPageState extends State<SvtBondDetailPage> with SingleTicker
                 svtFilter
                   ..planCompletion.reset()
                   ..curStatus.reset()
+                  ..fouStatus.reset()
                   ..favorite = FavoriteState.all;
                 update();
               },

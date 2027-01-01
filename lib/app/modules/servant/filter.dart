@@ -43,6 +43,13 @@ class ServantFilterPage extends FilterPage<SvtFilterData> {
     return unlocked < svtStat.cur.appendSkills.length;
   }
 
+  /// Sum of 3★, 4★ and 5★ fous, using the lower one of HP and ATK.
+  static int _minFouSum(SvtPlan cur) {
+    final hp = cur.fouHp3 * 50 + cur.fouHp4 * 20 + cur.fouHp5 * 100;
+    final atk = cur.fouAtk3 * 50 + cur.fouAtk4 * 20 + cur.fouAtk5 * 100;
+    return hp < atk ? hp : atk;
+  }
+
   static bool filter(
     SvtFilterData filterData,
     Servant svt, {
@@ -108,6 +115,10 @@ class ServantFilterPage extends FilterPage<SvtFilterData> {
       if (!filterData.curStatus.matchAny(values)) {
         return false;
       }
+    }
+    if (filterData.fouStatus.isNotEmpty) {
+      if (!svtStat.favorite) return false;
+      if (!filterData.fouStatus.matchOne(SvtFouState.fromValue(_minFouSum(svtStat.cur)))) return false;
     }
     if (!filterData.miscStatus.matchAny([
       svt.isDupSvt ? SvtStatusMiscType.secondarySvt : SvtStatusMiscType.primarySvt,
@@ -626,6 +637,15 @@ class _ServantFilterPageState extends FilterPageState<SvtFilterData, ServantFilt
                 SvtStatusState.appendAvailable,
               ],
               values: filterData.curStatus,
+              optionBuilder: (v) => Text(v.shownName),
+              onFilterChanged: (value, _) {
+                update();
+              },
+            ),
+            FilterGroup<SvtFouState>(
+              title: const Text('Fous'),
+              options: SvtFouState.values,
+              values: filterData.fouStatus,
               optionBuilder: (v) => Text(v.shownName),
               onFilterChanged: (value, _) {
                 update();
